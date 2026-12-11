@@ -27,6 +27,12 @@ repos:
         types: [python]
         pass_filenames: false
         always_run: true
+      - id: check-project-structure
+        name: Check project structure
+        entry: python tools/check_project_structure.py
+        language: system
+        always_run: true
+        pass_filenames: false
 
   # 🔹 Ruff → very fast linter and formatter (replaces Black + flake8 + isort)
   - repo: https://github.com/astral-sh/ruff-pre-commit
