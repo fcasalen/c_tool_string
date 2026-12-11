@@ -2,27 +2,27 @@ from argparse import ArgumentParser
 from pathlib import Path
 from re import escape, findall
 
+from rich.console import Console
 from tqdm import tqdm
 from unidecode import unidecode
+
+from . import printer
 
 
 def c_tool_string(
     string: str,
+    folder_path: str | Path,
     encoding: str = "utf-8",
-    folder_path: str = None,
     case_sensitive: bool = False,
     dont_remove_punctuation_accents_marks: bool = False,
 ):
     """returns a dictionary with keys as file_paths and value the number of
     times the string was found in that file.
 
-    if `folder_path` is None, will use current working folder.
-
     Args:
         string (str): string to search for in files
         encoding (str, optional): encoding to open files. Defaults to "utf-8".
-        folder_path (str, optional): path to folder to search in. Defaults to None
-            (uses current working directory).
+        folder_path (str | Path): path to folder to search in.
         case_sensitive (bool, optional): whether to consider case sensitivity when
             comparing strings.
             Defaults to False.
@@ -30,22 +30,19 @@ def c_tool_string(
             punctuation and accents when comparing strings. Defaults to False.
 
     Raises:
-        ValueError: if folder_path doesn't exist
-        AssertionError: if string is not a str or folder_path is not a str or None
+        AssertionError: if string is not a str or folder_path is not a str or Path
+            or if folder_path is not a directory
 
     Returns:
         dict: keys are file paths and values are the number of times the string
             was found in that file
     """
     assert isinstance(string, str), "string must be a str"
-    assert folder_path is None or isinstance(folder_path, str), (
-        "folder_path must be a str or None"
-    )
-    folder_path: Path = Path(folder_path) if folder_path else Path.cwd()
-    if not folder_path.exists():
-        raise ValueError(f"folder_path {folder_path} doesn't exist!")
-    print("-" * 100)
-    print(f"SEARCHING string {string} in {folder_path}...")
+    assert isinstance(folder_path, (str, Path)), "folder_path must be a str or Path"
+    folder_path = Path(folder_path)
+    assert folder_path.is_dir(), "folder_path must be a directory"
+    console = Console()
+    console.print(f"SEARCHING string {string} in {folder_path}...")
     file_paths = [f for f in folder_path.rglob("*.py") if f.is_file()]
     files = {}
     if not dont_remove_punctuation_accents_marks:
@@ -65,20 +62,8 @@ def c_tool_string(
         if count:
             files[str(file)] = count
             total += count
-    print(f"\n{'*' * 46}RESULTS{'*' * 46}")
-    print(f"Count of {string} found in each file:")
-    found = []
-    for file, count in files.items():
-        if count:
-            found.append(f"{file}: Found {count} times")
-            print(f"{file}: Found {count} times")
-        else:
-            print(f"{file}: NOT FOUND")
-    print()
-    print("-" * 100)
-    print(f"\nTotal finds: {total}:")
-    print("\n".join(found))
-    print("-" * 100)
+    printer.results_table(files=files, string=string, console=console)
+    printer.finds_table(files=files, string=string, console=console)
     return files
 
 
@@ -104,11 +89,7 @@ def cli():
     args = parser.parse_args()
     c_tool_string(
         string=args.string,
-        folder_path=args.f,
+        folder_path=Path(args.f) if args.f else Path.cwd(),
         case_sensitive=args.cs,
         dont_remove_punctuation_accents_marks=args.drpa,
     )
-
-
-if __name__ == "__main__":
-    cli()

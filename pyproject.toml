@@ -32,6 +32,7 @@ format = "{base}"
 [tool.poetry.dependencies]
 unidecode = "^1.4.0"
 tqdm = "^4.67.1"
+rich = "^15.0.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.2"
@@ -41,9 +42,13 @@ pre-commit = "^4.5.1"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--cov --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["src"]
+
+[tool.coverage.json]
+pretty_print = true
 
 [tool.ruff.lint]
 select = ["I", "F", "E", "W", "C", "N"]
